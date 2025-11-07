@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Login</title>
+  <!-- Firebase v10.5.2 compat（与你的 report.html 一致） -->
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #ff6200 0%, #764ba2 100%);
+    }
+
+    .form-container {
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      padding: 40px 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      background-color: #fff;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      margin-bottom: 25px;
+      color: #333;
+      font-size: 24px;
+    }
+
+    input {
+      margin: 12px 0;
+      padding: 14px;
+      width: 100%;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      box-sizing: border-box;
+      transition: border 0.3s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #ff6200;
+      box-shadow: 0 0 0 2px rgba(255, 98, 0, 0.2);
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px;
+      width: 100%;
+      font-size: 16px;
+      background: #ff6200;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #ea5a00;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .error {
+      color: #d32f2f;
+      font-size: 14px;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Welcome/h2>
+    <p style="color:#666; margin-bottom:20px;">Please log in to continue</p>
+    
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="Email address" required />
+      <input type="password" id="password" placeholder="Password" required />
+      <div class="error" id="errorMsg"></div>
+      <button type="submit" id="loginBtn">Login</button>
+    </form>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-YuTbkMy_RIVFkBP2ZvtdlotolBwmg-k",
+      authDomain: "approval-system-aaca0.firebaseapp.com",
+      projectId: "approval-system-aaca0",
+      storageBucket: "approval-system-aaca0.appspot.com",
+      messagingSenderId: "671631263917",
+      appId: "1:671631263917:web:39951b360243e77efa5e24"
+    };
+
+    // 初始化 Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const loginForm = document.getElementById("loginForm");
+    const loginBtn = document.getElementById("loginBtn");
+    const errorMsg = document.getElementById("errorMsg");
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorMsg.textContent = "";
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Logging in...";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        // 登录
+        const userCredential = await auth.signInWithEmailAndPassword(email, password);
+        const user = userCredential.user;
+
+        // 获取角色
+        const userDoc = await db.collection("users").doc(user.uid).get();
+        const role = userDoc.exists ? userDoc.data().role : "employee";
+
+        // 清理旧数据 + 存储新角色
+        sessionStorage.clear();
+        sessionStorage.setItem("userRole", role);
+        sessionStorage.setItem("userEmail", email);
+
+        // 成功跳转
+        alert(`Welcome, ${role}!`);
+        window.location.href = "dashboard.html";  // 关键修复！
+
+      } catch (error) {
+        let msg = "Login failed";
+        if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password") {
+          msg = "Invalid email or password";
+        } else if (error.code === "auth/too-many-requests") {
+          msg = "Too many attempts. Try again later.";
+        } else {
+          msg = error.message;
+        }
+        errorMsg.textContent = msg;
+        console.error("Login error:", error);
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login";
+      }
+    });
+
+    // 可选：按 Enter 登录
+    loginForm.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") loginForm.dispatchEvent(new Event("submit"));
+    });
+  </script>
+</body>
+</html>

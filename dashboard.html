@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Machinery Reports</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <style>
+    body {font-family:Arial,sans-serif;padding:20px;background:#f5f5f5;}
+    .card {
+      background:#fff;
+      padding:15px;
+      margin:10px 0;
+      border-radius:8px;
+      box-shadow:0 2px 5px rgba(0,0,0,.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn {
+      padding:8px 16px;
+      background:#f57c00; 
+      color:#fff;
+      border:none;
+      border-radius:4px;
+      cursor:pointer;
+    }
+    .btn:hover {background:#e87501}
+    .btn.danger {background:#d32f2f;}
+    .btn.danger:hover {background:#b71c1c;}
+    .status {
+      font-weight:bold;
+      padding:4px 8px;
+      border-radius:4px;
+      color:white;
+      font-size:12px;
+    }
+    .status[data-status="Submitted"] {background:#38fd0c;}
+    .status[data-status="Reviewed"] {background:#388e3c;}
+    .status[data-status="Approved"] {background:#2e7d32;}
+    .status[data-status="ReviewRejected"] {background:#f57c00;}
+    .status[data-status="ApprovalRejected"] {background:#d32f2f;}
+    #userInfo {color:#555;font-size:14px;margin:0;}
+    .loading {color:#666; font-style:italic;}
+    .error {color:#d32f2f;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Machinery Reports Dashboard</h2>
+    <div id="userInfo">Loading...</div>
+
+    <!-- 按钮行：完美对齐 -->
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <button class="btn" id="newReport">+ New Report</button>
+      <button class="btn danger" id="logout">Logout</button>
+    </div>
+  </div>
+
+  <div id="reportsList" class="loading">Loading reports...</div>
+
+  <script>
+    // === Firebase 配置 ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-YuTbkMy_RIVFkBP2ZvtdlotolBwmg-k",
+      authDomain: "approval-system-aaca0.firebaseapp.com",
+      projectId: "approval-system-aaca0",
+      storageBucket: "approval-system-aaca0.appspot.com",
+      messagingSenderId: "671631263917",
+      appId: "1:671631263917:web:39951b360243e77efa5e24"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let userRole = "employee";
+    let currentUser = null;
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        alert("Please log in first.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      currentUser = user;
+      try {
+        const userDoc = await db.collection("users").doc(user.uid).get();
+        userRole = userDoc.exists ? userDoc.data().role : "employee";
+      } catch (err) {
+        console.error("Failed to get user role:", err);
+        userRole = "employee";
+      }
+
+      document.getElementById("userInfo").innerText = 
+        `Logged in as: ${user.email} (${userRole})`;
+
+      document.getElementById("newReport").style.display = 
+        userRole === "employee" ? "inline-block" : "none";
+
+      loadReports();
+    });
+
+    document.getElementById("newReport").onclick = () => {
+      sessionStorage.removeItem("currentReportId");
+      window.location.href = "report.html";
+    };
+
+    document.getElementById("logout").onclick = () => auth.signOut();
+
+    async function loadReports() {
+      const list = document.getElementById("reportsList");
+      try {
+        let query = db.collection("forms").orderBy("createdAt", "desc").limit(50);
+
+        if (userRole === "employee") {
+          query = query.where("submittedBy", "==", currentUser.uid);
+        } else if (userRole === "reviewer") {
+          const q1 = db.collection("forms").where("status", "==", "Submitted").limit(50);
+          const q2 = db.collection("forms").where("status", "==", "ReviewRejected").limit(50);
+          const [s1, s2] = await Promise.all([q1.get(), q2.get()]);
+          const docs = [...s1.docs, ...s2.docs]
+            .sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0))
+            .slice(0, 50);
+          renderReports(docs);
+          return;
+        } else if (userRole === "approver") {
+          const q1 = db.collection("forms").where("status", "==", "Reviewed").limit(50);
+          const q2 = db.collection("forms").where("status", "==", "ApprovalRejected").limit(50);
+          const [s1, s2] = await Promise.all([q1.get(), q2.get()]);
+          const docs = [...s1.docs, ...s2.docs]
+            .sort((a, b) => (b.data().createdAt?.seconds || 0) - (a.data().createdAt?.seconds || 0))
+            .slice(0, 50);
+          renderReports(docs);
+          return;
+        }
+
+        const snapshot = await query.get();
+        renderReports(snapshot.docs);
+
+      } catch (error) {
+        list.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+        console.error("Load reports failed:", error);
+      }
+    }
+
+    function renderReports(docs) {
+      const list = document.getElementById("reportsList");
+      if (docs.length === 0) {
+        list.innerHTML = "<p>No reports found.</p>";
+        return;
+      }
+
+      list.innerHTML = docs.map(doc => {
+        const d = doc.data();
+        const date = d.createdAt?.toDate?.().toLocaleString() || "Unknown";
+        const status = d.status || "Draft";
+        const title = d.reportNo ? `${d.reportNo} - ${d.machineName || 'No Machine'}` : 'Untitled';
+
+        return `
+          <div class="card">
+            <strong>${title}</strong><br>
+            <span class="status" data-status="${status}">${status}</span> • ${date}<br>
+            <a href="report.html?id=${doc.id}" style="color:#1976d2; text-decoration:underline; font-size:14px;">
+              Open Report
+            </a>
+          </div>
+        `;
+      }).join("");
+    }
+  </script>
+</body>
+</html>

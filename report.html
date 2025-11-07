@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Machinery Breakdown Investigation Report</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="form-wrapper">
+    <h2>Machinery Breakdown Investigation Report</h2>
+    <form id="reportForm">
+      <h3>1. Basic Information</h3>
+      <input type="text" id="reportNo" placeholder="Report No." required />
+      <input type="date" id="reportDate" required />
+      <input type="text" id="reportedBy" placeholder="Reported by" required />
+      <input type="text" id="department" placeholder="Department / Site" required />
+      <input type="text" id="machineName" placeholder="Machine Name / Type" required />
+      <input type="text" id="machineID" placeholder="Machine ID / Serial No." required />
+      <input type="text" id="location" placeholder="Location of Breakdown" required />
+      <label>Date & Time of Breakdown (Start):</label>
+      <input type="datetime-local" id="breakdownTime" required />
+      <label>Date & Time Restored (End):</label>
+      <input type="datetime-local" id="restoredTime" required />
+      <input type="text" id="downtime" placeholder="Duration of Downtime" required />
+
+      <h3>2. Summary of Incident</h3>
+      <textarea id="summary" placeholder="Brief overview..." required></textarea>
+
+      <h3>3. Immediate Actions Taken</h3>
+      <textarea id="actionsTaken" placeholder="Describe immediate actions..." required></textarea>
+
+      <h3>4. Detailed Findings / Investigation Results</h3>
+      <table>
+        <tr><th>Area of Check</th><th>Observation</th><th>Remarks</th></tr>
+        <tr><td>Mechanical</td><td><input type="text" id="obsMechanical" /></td><td><input type="text" id="remMechanical" /></td></tr>
+        <tr><td>Electrical</td><td><input type="text" id="obsElectrical" /></td><td><input type="text" id="remElectrical" /></td></tr>
+        <tr><td>Hydraulic / Pneumatic</td><td><input type="text" id="obsHydraulic" /></td><td><input type="text" id="remHydraulic" /></td></tr>
+        <tr><td>Control / Automation</td><td><input type="text" id="obsControl" /></td><td><input type="text" id="remControl" /></td></tr>
+        <tr><td>Operator Error</td><td><input type="text" id="obsOperator" /></td><td><input type="text" id="remOperator" /></td></tr>
+        <tr><td>Environmental Factors</td><td><input type="text" id="obsEnv" /></td><td><input type="text" id="remEnv" /></td></tr>
+      </table>
+
+      <h3>5. Root Cause Analysis</h3>
+      <textarea id="rootCause" placeholder="Identify the main cause..." required></textarea>
+
+      <h3>6. Proposed Corrective Actions Taken</h3>
+      <textarea id="correctiveActions" placeholder="Action - Responsible Person - Target Date" required></textarea>
+
+      <h3>7. Proposed Preventive / Improvement Actions</h3>
+      <textarea id="preventiveActions" placeholder="Action - Responsible Person - Target Date" required></textarea>
+
+      <h3>8. Cost Impact</h3>
+      <input type="number" id="costParts" placeholder="Spare parts replaced (RM)" />
+      <input type="number" id="costLabour" placeholder="Labour cost (RM)" />
+      <input type="number" id="costLoss" placeholder="Production loss (RM)" />
+      <input type="number" id="costTotal" placeholder="Total cost (RM)" />
+
+      <h3>9. Attachments / Evidence</h3>
+      <textarea id="attachments" placeholder="List of attachments (photos, logs, etc.)"></textarea>
+
+      <h3>10. Report Prepared By</h3>
+      <input type="text" id="preparedName" placeholder="Name" required />
+      <input type="text" id="preparedPosition" placeholder="Position" required />
+      <textarea id="preparedComment" placeholder="Comment" required></textarea>
+      <input type="date" id="preparedDate" required />
+
+      <!-- Reviewer Section -->
+      <h3 id="reviewedSection">Reviewed By</h3>
+      <input type="text" id="reviewedName" placeholder="Name" />
+      <input type="text" id="reviewedPosition" placeholder="Position" />
+      <textarea id="reviewedComment" placeholder="Comment"></textarea>
+      <input type="date" id="reviewedDate" />
+
+      <!-- Approver Section -->
+      <h3 id="approvedSection">Approved By</h3>
+      <input type="text" id="approvedName" placeholder="Name" />
+      <input type="text" id="approvedPosition" placeholder="Position" />
+      <textarea id="approvedComment" placeholder="Comment"></textarea>
+      <input type="date" id="approvedDate" />
+
+      <button type="submit">Submit Report</button>
+      <button type="button" id="rejectBtn">Reject</button>
+    </form>
+  </div>
+
+  <!-- 关键：只引用 report.js -->
+  <script src="report.js"></script>
+</body>
+</html>

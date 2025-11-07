@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Welcome to Hyperwave!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 40px;
+      max-width: 600px;
+      margin: auto;
+      background-color: #fffdf8;
+      text-align: center;
+    }
+    h1 {margin-bottom: 20px; color: #333;}
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 40px 0;
+    }
+    button, a.btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #ff6200;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover, a.btn:hover {background-color: #ea5a00;}
+  </style>
+</head>
+<body>
+  <h1>Welcome to Hyperwave!</h1>
+  
+  <div class="btn-group">
+    <button onclick="location.href='login.html'">Login</button>
+    <button onclick="location.href='signup.html'">Sign Up</button>
+  </div>
+
+  <p>Already have an account?</p>
+  <a href="list.html" class="btn">Go to Form Center</a>
+</body>
+</html>

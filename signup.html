@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Sign Up</title>
+  <!-- Firebase SDK (compat version) -->
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #fdfdfd;
+    }
+
+    .form-container {
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      padding: 30px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      background-color: #fff;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    input, button {
+      margin: 10px 0;
+      padding: 10px;
+      width: 100%;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background-color: #ff6200;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    button:hover {
+      background-color: #ea5a00;
+    }
+
+    @media (min-width: 600px) {
+      .form-container {
+        padding: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Sign Up</h2>
+    <form id="signUpForm">
+      <input type="email" id="email" placeholder="Email address" required /><br />
+      <input type="password" id="password" placeholder="Password" required /><br />
+      <input type="password" id="confirmPassword" placeholder="Confirm Password" required /><br />
+      <input type="text" id="name" placeholder="Full name" required /><br />
+      <input type="text" id="icNumber" placeholder="IC Number" required /><br />
+      <button type="submit">Sign Up</button>
+    </form>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-YuTbkMy_RIVFkBP2ZvtdlotolBwmg-k",
+      authDomain: "approval-system-aaca0.firebaseapp.com",
+      projectId: "approval-system-aaca0",
+      storageBucket: "approval-system-aaca0.appspot.com",
+      messagingSenderId: "671631263917",
+      appId: "1:671631263917:web:39951b360243e77efa5e24"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    document.getElementById("signUpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const name = document.getElementById("name").value.trim();
+      const icNumber = document.getElementById("icNumber").value.trim();
+
+      if (password !== confirmPassword) {
+        alert("Passwords do not match. Please try again.");
+        return;
+      }
+
+      try {
+        const existing = await db.collection("users").where("icNumber", "==", icNumber).get();
+        if (!existing.empty) {
+          alert("This IC number is already registered. Please log in instead.");
+          return;
+        }
+
+        const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+        const user = userCredential.user;
+
+        await db.collection("users").doc(user.uid).set({
+          email,
+          name,
+          icNumber,
+          role: "employee",
+          createdAt: new Date()
+        });
+
+        alert("Sign up successful!");
+        window.location.href = "dashboard.html";
+      } catch (error) {
+        alert("Sign up failed: " + error.message);
+        console.error("Firebase error:", error);
+      }
+    });
+  </script>
+</body>
+</html>
